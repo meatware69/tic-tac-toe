@@ -24,6 +24,7 @@ const THEMES = [
   { id: 'cosmic', label: 'Cosmic' },
   { id: 'western', label: 'Western' },
   { id: 'disco', label: 'Disco' },
+  { id: 'binaryrot', label: 'Binary Rot' },
 ]
 
 const emptyBoard = () => Array(9).fill(null)
@@ -70,28 +71,52 @@ function minimax(board, depth, isMax, ai, human) {
   return best
 }
 
-function bestMove(board, ai, human) {
+function bestMove(board, ai, human, difficulty) {
+  // difficulty: 'easy' | 'hard' | 'perfect'
+  // - perfect: always optimal
+  // - hard: optimal but with a small chance to "blink" into a merely-good move
+  // - easy: frequent blunders (random legal moves)
+
+  const legal = []
+  for (let i = 0; i < board.length; i += 1) if (board[i] === null) legal.push(i)
+  if (!legal.length) return null
+
+  if (difficulty === 'easy') {
+    return legal[Math.floor(Math.random() * legal.length)]
+  }
+
   let best = -Infinity
-  const moves = []
+  const bestMoves = []
+  const scored = []
 
-  for (let i = 0; i < board.length; i += 1) {
-    if (board[i] === null) {
-      board[i] = ai
-      const score = minimax(board, 0, false, ai, human)
-      board[i] = null
+  for (const i of legal) {
+    board[i] = ai
+    const score = minimax(board, 0, false, ai, human)
+    board[i] = null
 
-      if (score > best) {
-        best = score
-        moves.length = 0
-        moves.push(i)
-      } else if (score === best) {
-        moves.push(i)
-      }
+    scored.push({ i, score })
+
+    if (score > best) {
+      best = score
+      bestMoves.length = 0
+      bestMoves.push(i)
+    } else if (score === best) {
+      bestMoves.push(i)
     }
   }
 
-  if (!moves.length) return null
-  return moves[Math.floor(Math.random() * moves.length)]
+  // Among equally-best moves, pick randomly so the AI isn't a perfect metronome.
+  if (difficulty === 'perfect') {
+    return bestMoves[Math.floor(Math.random() * bestMoves.length)]
+  }
+
+  // 'hard': 85% best move, 15% from the top ~3 moves.
+  const roll = Math.random()
+  if (roll < 0.85) return bestMoves[Math.floor(Math.random() * bestMoves.length)]
+
+  scored.sort((a, b) => b.score - a.score)
+  const top = scored.slice(0, Math.min(3, scored.length))
+  return top[Math.floor(Math.random() * top.length)].i
 }
 
 function useBeep(enabled) {
@@ -155,6 +180,7 @@ export default function App() {
   const [score, setScore] = useState({ wins: 0, losses: 0, draws: 0 })
   const [soundOn, setSoundOn] = useState(true)
   const [theme, setTheme] = useState('cosmic')
+  const [difficulty, setDifficulty] = useState('hard')
 
   const ai = useMemo(() => (human === 'X' ? 'O' : 'X'), [human])
   const beep = useBeep(soundOn)
@@ -167,6 +193,11 @@ export default function App() {
     try {
       const stored = window.localStorage.getItem('ttt-theme')
       if (stored && THEMES.some((t) => t.id === stored)) setTheme(stored)
+
+    const storedDifficulty = window.localStorage.getItem('ttt-difficulty')
+    if (storedDifficulty && ['easy', 'hard', 'perfect'].includes(storedDifficulty)) {
+      setDifficulty(storedDifficulty)
+    }
     } catch {
       // ignore
     }
@@ -179,6 +210,14 @@ export default function App() {
       // ignore
     }
   }, [theme])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('ttt-difficulty', difficulty)
+    } catch {
+      // ignore
+    }
+  }, [difficulty])
 
   const restartRound = useCallback(() => {
     setBoard(emptyBoard())
@@ -206,22 +245,26 @@ export default function App() {
     if (result === 'human') {
       if (theme === 'western') return 'You outdrew the outlaw. Victory.'
       if (theme === 'disco') return 'You owned the dance floor. Victory.'
+      if (theme === 'binaryrot') return 'You exploited a bug in reality. Victory.'
       return 'You aligned the stars. Victory.'
     }
     if (result === 'ai') {
       if (theme === 'western') return 'The outlaw got the drop on you.'
       if (theme === 'disco') return 'The DJ dropped a beat you couldn’t dodge.'
+      if (theme === 'binaryrot') return 'The machine smiled. You should worry.'
       return 'Astro AI controls this sector.'
     }
     if (result === 'draw') {
       if (theme === 'western') return 'Standoff at high noon. Draw.'
       if (theme === 'disco') return 'Same groove, same score. Draw.'
+      if (theme === 'binaryrot') return 'Mutual corruption. Draw.'
       return 'Balanced universe. Draw.'
     }
     if (turn === human) return `Your move (${human}).`
 
     if (theme === 'western') return 'The outlaw is thinking…'
     if (theme === 'disco') return 'The DJ is cueing up a move…'
+    if (theme === 'binaryrot') return 'The daemon is compiling a lie…'
     return 'Astro AI is plotting…'
   }, [human, result, theme, turn])
 
@@ -266,7 +309,7 @@ export default function App() {
     if (turn !== ai) return
 
     const t = window.setTimeout(() => {
-      const move = bestMove([...board], ai, human)
+      const move = bestMove([...board], ai, human, difficulty)
       if (typeof move !== 'number') return
       setBoard((prev) => {
         if (prev[move] !== null) return prev
@@ -279,7 +322,7 @@ export default function App() {
     }, 520)
 
     return () => window.clearTimeout(t)
-  }, [ai, beep, board, human, result, turn])
+  }, [ai, beep, board, human, difficulty, result, turn])
 
   const clickCell = (idx) => {
     if (result) return
@@ -305,8 +348,10 @@ export default function App() {
         </div>
       ) : theme === 'western' ? (
         <div className="western-backdrop" aria-hidden="true" />
-      ) : (
+      ) : theme === 'disco' ? (
         <div className="disco-backdrop" aria-hidden="true" />
+      ) : (
+        <div className="binaryrot-backdrop" aria-hidden="true" />
       )}
 
       <main className="space-card">
@@ -316,21 +361,27 @@ export default function App() {
               ? 'Frontier Saloon // Human vs Outlaw AI'
               : theme === 'disco'
                 ? 'Mirrorball Arena // Human vs DJ AI'
-                : 'Mission Control // Human vs Astro AI'}
+                : theme === 'binaryrot'
+                  ? 'Null Sector // Human vs Daemon'
+                  : 'Mission Control // Human vs Astro AI'}
           </p>
           <h1>
             {theme === 'western'
               ? 'Western Tic Tac Toe'
               : theme === 'disco'
                 ? 'Disco Tic Tac Toe'
-                : 'Cosmic Tic Tac Toe'}
+                : theme === 'binaryrot'
+                  ? 'Binary Rot Tic Tac Toe'
+                  : 'Cosmic Tic Tac Toe'}
           </h1>
           <p className="subtitle">
             {theme === 'western'
               ? 'Dusty grid. Quick hands. Best of the badlands.'
               : theme === 'disco'
                 ? 'Glitter grid. Loud moves. Best-of-the-boogie.'
-                : 'Neon grid. Cold logic. Best-of-the-void.'}
+                : theme === 'binaryrot'
+                  ? 'Corrupted grid. Bad vibes. Best-of-the-void.'
+                  : 'Neon grid. Cold logic. Best-of-the-void.'}
           </p>
         </header>
 
@@ -384,6 +435,28 @@ export default function App() {
             <div className="score-row">
               <span>Draws</span>
               <strong>{score.draws}</strong>
+            </div>
+          </div>
+
+          <div className="control-panel">
+            <p className="panel-label">Difficulty</p>
+            <div className="toggle" role="tablist" aria-label="Difficulty">
+              {[
+                { id: 'easy', label: 'Easy' },
+                { id: 'hard', label: 'Hard' },
+                { id: 'perfect', label: 'Perfect' },
+              ].map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  className={d.id === difficulty ? 'active' : ''}
+                  onClick={() => setDifficulty(d.id)}
+                  role="tab"
+                  aria-selected={d.id === difficulty}
+                >
+                  {d.label}
+                </button>
+              ))}
             </div>
           </div>
 
