@@ -171,6 +171,62 @@
   --win-glow: rgba(118, 243, 255, 0.14);
 }
 
+/* Propaganda theme (Binary Rot / 50s poster-ish) */
+.space-app.theme-propaganda {
+  --app-fg: rgba(25, 15, 10, 0.94);
+  --muted-fg: rgba(25, 15, 10, 0.72);
+
+  --card-bg: rgba(245, 236, 214, 0.92);
+  --card-bg-2: rgba(255, 246, 226, 0.86);
+  --card-border: rgba(40, 20, 12, 0.22);
+  --card-inset: rgba(255, 255, 255, 0.18);
+
+  --panel-bg: rgba(0, 0, 0, 0.04);
+  --panel-border: rgba(40, 20, 12, 0.18);
+
+  --toggle-bg: rgba(0, 0, 0, 0.06);
+  --toggle-border: rgba(40, 20, 12, 0.18);
+
+  --button-bg: rgba(0, 0, 0, 0.04);
+  --button-border: rgba(40, 20, 12, 0.22);
+  --button-hover-border: rgba(170, 20, 20, 0.55);
+  --button-hover-ring: rgba(170, 20, 20, 0.12);
+
+  --active-bg: linear-gradient(
+    90deg,
+    rgba(170, 20, 20, 0.16),
+    rgba(25, 15, 10, 0.08)
+  );
+  --active-border: rgba(25, 15, 10, 0.28);
+  --active-ring: rgba(170, 20, 20, 0.10);
+  --active-glow: rgba(170, 20, 20, 0.12);
+
+  --title-gradient: linear-gradient(90deg, #b01212, #111, #b01212);
+
+  --board-bg: radial-gradient(
+    circle at 50% 0%,
+    rgba(176, 18, 18, 0.12),
+    rgba(0, 0, 0, 0.06)
+  );
+  --board-border: rgba(40, 20, 12, 0.2);
+
+  --cell-bg: rgba(255, 255, 255, 0.5);
+  --cell-border: rgba(40, 20, 12, 0.22);
+  --cell-inset: rgba(0, 0, 0, 0.04);
+
+  --glyph-shadow-1: rgba(176, 18, 18, 0.22);
+  --glyph-shadow-2: rgba(0, 0, 0, 0.10);
+
+  --win-border: rgba(176, 18, 18, 0.70);
+  --win-ring: rgba(176, 18, 18, 0.18);
+  --win-glow: rgba(176, 18, 18, 0.12);
+}
+
+.space-app.theme-propaganda h1 {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .space-card {
   width: min(980px, 100%);
   border-radius: 24px;
@@ -597,6 +653,48 @@ button.ghost {
   50% {
     opacity: 0.24;
   }
+}
+
+/* Propaganda backdrop (no assets; poster rays + halftone) */
+.propaganda-backdrop {
+  position: absolute;
+  inset: -35vh -35vw;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 250, 235, 0.9), transparent 55%),
+    repeating-conic-gradient(
+      from 210deg,
+      rgba(176, 18, 18, 0.18) 0deg 10deg,
+      rgba(255, 246, 226, 0.0) 10deg 18deg
+    ),
+    linear-gradient(180deg, #fff4dd, #f1e1bf 55%, #e9d5ad);
+}
+
+.propaganda-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 20%, rgba(0, 0, 0, 0.18), transparent 55%),
+    repeating-radial-gradient(
+      circle at 15% 20%,
+      rgba(0, 0, 0, 0.10) 0 1px,
+      transparent 1px 5px
+    );
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+}
+
+.propaganda-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.10), transparent 28%, transparent 72%, rgba(0, 0, 0, 0.10)),
+    radial-gradient(circle at 60% 10%, rgba(176, 18, 18, 0.12), transparent 55%);
+  opacity: 0.35;
+  mix-blend-mode: overlay;
 }
 
 /* Layout responsiveness */
